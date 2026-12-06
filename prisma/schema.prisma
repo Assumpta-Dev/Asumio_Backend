@@ -1,0 +1,70 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  name         String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  projects     Project[]
+}
+
+model Project {
+  id          String           @id @default(cuid())
+  userId      String
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title       String
+  description String?
+  status      String           @default("DRAFT")
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  characters  Character[]
+  scenes      Scene[]
+  jobs        GenerationJob[]
+}
+
+model Character {
+  id        String   @id @default(cuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  prompt    String   @db.Text
+  imagePath String
+  provider  String   @default("FLUX.2-pro")
+  createdAt DateTime @default(now())
+}
+
+model Scene {
+  id        String   @id @default(cuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  title     String
+  script    String   @db.Text
+  order     Int
+  audioPath String?
+  videoPath String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([projectId, order])
+}
+
+model GenerationJob {
+  id        String   @id @default(cuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  type      String   // CHARACTER | VOICE | VIDEO
+  status    String   @default("PENDING") // PENDING | PROCESSING | COMPLETED | FAILED
+  payload   Json
+  result    Json?
+  error     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
